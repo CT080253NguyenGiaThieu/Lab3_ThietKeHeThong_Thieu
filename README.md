@@ -5,7 +5,7 @@ Hệ thống IoT cho Lab 3 môn **Thiết kế Hệ thống Nhúng (HVKTMM)** �
 ## Kiến trúc hệ thống
 
 ```
-ESP32 (Wokwi) ──[HTTPS POST + X-Device-Key]──► Node.js Server (Render) ──[WebSocket + REST]──► Web Dashboard
+ESP32 (Wokwi) ──[HTTPS POST + X-Device-Key]──► Node.js Server (Cloud) ──[WebSocket + REST]──► Web Dashboard
                                                         │
                                                         ▼
                                                  SQLite (lab3.db)
@@ -23,7 +23,6 @@ ESP32 (Wokwi) ──[HTTPS POST + X-Device-Key]──► Node.js Server (Render)
 ## Chạy cục bộ (Local)
 
 ```bash
-cd Lab3_Final
 npm install
 npm start
 ```
@@ -39,11 +38,11 @@ Tài khoản mặc định:
 - `user1` / `123456` (Chỉ `LED_01`)
 - `user2` / `123456` (Chỉ `LED_02`)
 
-## Triển khai miễn phí lên Render.com
+## Triển khai lên Render.com
 1. Vào [https://render.com](https://render.com) → Đăng nhập bằng GitHub.
-2. Chọn **New +** → **Blueprint** (hoặc **Web Service**) → chọn repository `Lab3_ThietKeHeThong_Thieu`.
-3. Render sẽ tự đọc file `render.yaml` (`Root Directory: Lab3_Final`, `Build: npm install`, `Start: npm start`).
+2. Chọn **New +** → **Web Service** → chọn repository `Lab3_ThietKeHeThong_Thieu`.
+3. Giữ nguyên mặc định (`Build Command: npm install`, `Start Command: npm start`), chọn gói **Free**, thêm biến môi trường `NODE_VERSION = 22.14.0`.
 4. Sau khi deploy xong, copy đường link `https://<ten-app>.onrender.com` dán vào biến `SERVER_URL` trong:
-   - `Lab3_Final/Lab3.1/sketch.ino`
-   - `Lab3_Final/Lab3.2/sketch.ino`
+   - `Lab3.1/sketch.ino`
+   - `Lab3.2/sketch.ino`
 5. Chạy mô phỏng trên Wokwi và mở link Render trên trình duyệt để giám sát & điều khiển.

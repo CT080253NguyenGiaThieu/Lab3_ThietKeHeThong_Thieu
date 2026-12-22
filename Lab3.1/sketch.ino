@@ -9,8 +9,8 @@
 const char* WIFI_SSID = "Wokwi-GUEST";
 const char* WIFI_PASS = "";
 
-// TODO: Thay bằng link Render của bạn sau khi deploy (không có dấu / ở cuối)
-const char* SERVER_URL     = "https://lab3-thietkehethong-thieu.onrender.com";
+// Dán link Cloudflare Tunnel (từ start_tunnel.bat) vào đây, không có dấu / ở cuối
+const char* SERVER_URL     = "https://YOUR-TUNNEL-URL.trycloudflare.com";
 const char* DEVICE_API_KEY = "hvktmm_lab3_device_key_2026";
 
 #define PIN_DHT   15

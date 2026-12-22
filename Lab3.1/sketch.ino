@@ -9,8 +9,8 @@
 const char* WIFI_SSID = "Wokwi-GUEST";
 const char* WIFI_PASS = "";
 
-// Dán link Cloudflare Tunnel (từ start_tunnel.bat) vào đây, không có dấu / ở cuối
-const char* SERVER_URL     = "https://YOUR-TUNNEL-URL.trycloudflare.com";
+// Dán link HTTPS của Cloudflare Tunnel (từ start_tunnel.bat), KHÔNG có dấu / ở cuối
+const char* SERVER_URL     = "https://catherine-trails-header-dvd.trycloudflare.com";
 const char* DEVICE_API_KEY = "hvktmm_lab3_device_key_2026";
 
 #define PIN_DHT   15
@@ -25,6 +25,8 @@ const char* DEVICE_API_KEY = "hvktmm_lab3_device_key_2026";
 #define RL_FAN    26
 #define RL_LIGHT  25
 
+WiFiClientSecure secureClient;
+WiFiClient plainClient;
 DHTesp dht;
 LiquidCrystal_I2C lcd(0x27, 20, 4);
 
@@ -174,21 +176,24 @@ void syncWithServer() {
 
   String url = String(SERVER_URL) + "/api/device/farm/sync";
   HTTPClient http;
-  WiFiClientSecure secureClient;
-  WiFiClient plainClient;
+  http.useHTTP10(true);
+  http.setReuse(false);
+  http.setConnectTimeout(15000);
+  http.setTimeout(15000);
 
   bool begun = false;
   if (url.startsWith("https://")) {
-    secureClient.setInsecure();
+    secureClient.stop();
     begun = http.begin(secureClient, url);
   } else {
+    plainClient.stop();
     begun = http.begin(plainClient, url);
   }
   if (!begun) return;
 
-  http.setTimeout(5000);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Device-Key", DEVICE_API_KEY);
+  http.addHeader("Connection", "close");
 
   int code = http.POST(body);
   if (code == 200) {
@@ -208,10 +213,10 @@ void syncWithServer() {
       }
     }
   } else {
-    Serial.print("[SERVER] Sync failed, HTTP=");
-    Serial.println(code);
+    Serial.printf("[SERVER] Sync failed, HTTP=%d (%s)\n", code, http.errorToString(code).c_str());
   }
   http.end();
+  secureClient.stop();
 }
 
 void ensureWifi() {
@@ -232,6 +237,9 @@ void setup() {
   dht.setup(PIN_DHT, DHTesp::DHT22);
   lcd.init(); lcd.backlight();
   lcd.setCursor(0, 0); lcd.print("SMART FARM HTTP...");
+
+  secureClient.setInsecure();
+  secureClient.setHandshakeTimeout(15);
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS, 6);
@@ -255,7 +263,7 @@ void loop() {
   ensureWifi();
   if (now - tSensor >= 1000) { tSensor = now; readSensors(); autoLogic(); }
   if (now - tLcd >= 1000) { tLcd = now; updateLcd(); }
-  if (WiFi.status() == WL_CONNECTED && (tSync == 0 || now - tSync >= 2000)) {
+  if (WiFi.status() == WL_CONNECTED && (tSync == 0 || now - tSync >= 3000)) {
     tSync = now ? now : 1;
     syncWithServer();
   }

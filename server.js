@@ -13,7 +13,7 @@ const wss = new WebSocketServer({ server, path: "/ws" });
 const PORT = Number(process.env.PORT) || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || "hvktmm_lab3_secret_key_2026";
 const DEVICE_API_KEY = process.env.DEVICE_API_KEY || "hvktmm_lab3_device_key_2026";
-const DEVICE_TIMEOUT_MS = 12000;
+const DEVICE_TIMEOUT_MS = 25000;
 
 app.use(express.json({ limit: "256kb" }));
 app.use(express.static(path.join(__dirname, "public")));
@@ -173,8 +173,12 @@ app.get("/api/logs", (req, res) => {
 // ==================== DEVICE SYNC API (ESP32 -> SERVER) ====================
 app.post("/api/device/farm/sync", deviceAuthRequired, (req, res) => {
   const data = req.body || {};
+  const wasOnline = isDeviceOnline("farm");
   deviceStatus.farm.lastSeen = Date.now();
   deviceStatus.farm.ip = req.ip;
+  if (!wasOnline) {
+    console.log(`[${db.nowViTime()}] [FARM] ESP32 Smart Farm da ket noi!`);
+  }
 
   let merged = {
     temp: Number(data.temp ?? 0),
@@ -254,8 +258,12 @@ app.post("/api/device/farm/sync", deviceAuthRequired, (req, res) => {
 });
 
 app.post("/api/device/led/sync", deviceAuthRequired, (req, res) => {
+  const wasOnline = isDeviceOnline("led");
   deviceStatus.led.lastSeen = Date.now();
   deviceStatus.led.ip = req.ip;
+  if (!wasOnline) {
+    console.log(`[${db.nowViTime()}] [LED] ESP32 LED Ads da ket noi!`);
+  }
 
   const clientRev = Number((req.body && req.body.rev) || 0);
   const boards = db.getLedBoardsMap();

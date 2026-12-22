@@ -9,8 +9,8 @@
 const char* WIFI_SSID = "Wokwi-GUEST";
 const char* WIFI_PASS = "";
 
-// Dán link Cloudflare Tunnel (từ start_tunnel.bat) vào đây, không có dấu / ở cuối
-const char* SERVER_URL     = "https://YOUR-TUNNEL-URL.trycloudflare.com";
+// Dán link HTTPS của Cloudflare Tunnel (từ start_tunnel.bat), KHÔNG có dấu / ở cuối
+const char* SERVER_URL     = "https://catherine-trails-header-dvd.trycloudflare.com";
 const char* DEVICE_API_KEY = "hvktmm_lab3_device_key_2026";
 
 #define HW_TYPE MD_MAX72XX::PAROLA_HW
@@ -35,6 +35,8 @@ BoardState st[2] = {
   {"LED_02", true, 5, 60, "SCROLL", "CHAO MUNG QUY KHACH - BIEN 02"}
 };
 
+WiFiClientSecure secureClient;
+WiFiClient plainClient;
 long currentRev = 0;
 uint32_t tSync = 0, tWifi = 0;
 
@@ -58,21 +60,24 @@ void syncWithServer() {
 
   String url = String(SERVER_URL) + "/api/device/led/sync";
   HTTPClient http;
-  WiFiClientSecure secureClient;
-  WiFiClient plainClient;
+  http.useHTTP10(true);
+  http.setReuse(false);
+  http.setConnectTimeout(15000);
+  http.setTimeout(15000);
 
   bool begun = false;
   if (url.startsWith("https://")) {
-    secureClient.setInsecure();
+    secureClient.stop();
     begun = http.begin(secureClient, url);
   } else {
+    plainClient.stop();
     begun = http.begin(plainClient, url);
   }
   if (!begun) return;
 
-  http.setTimeout(5000);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Device-Key", DEVICE_API_KEY);
+  http.addHeader("Connection", "close");
 
   String payload = "{\"rev\":" + String(currentRev) + "}";
   int code = http.POST(payload);
@@ -116,10 +121,10 @@ void syncWithServer() {
       }
     }
   } else {
-    Serial.print("[SERVER] Sync failed, HTTP=");
-    Serial.println(code);
+    Serial.printf("[SERVER] Sync failed, HTTP=%d (%s)\n", code, http.errorToString(code).c_str());
   }
   http.end();
+  secureClient.stop();
 }
 
 void ensureWifi() {
@@ -134,6 +139,10 @@ void ensureWifi() {
 void setup() {
   Serial.begin(115200);
   for (int i = 0; i < 2; i++) { boards[i]->begin(); applyBoard(i); }
+
+  secureClient.setInsecure();
+  secureClient.setHandshakeTimeout(15);
+
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS, 6);
   while (WiFi.status() != WL_CONNECTED) delay(250);
@@ -146,7 +155,7 @@ void loop() {
   for (int i = 0; i < 2; i++) {
     if (st[i].power && boards[i]->displayAnimate()) boards[i]->displayReset();
   }
-  if (WiFi.status() == WL_CONNECTED && (tSync == 0 || millis() - tSync >= 2500)) {
+  if (WiFi.status() == WL_CONNECTED && (tSync == 0 || millis() - tSync >= 3500)) {
     tSync = millis() ? millis() : 1;
     syncWithServer();
   }

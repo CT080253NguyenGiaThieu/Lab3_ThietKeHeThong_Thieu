@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: lab3-thietkehethong-thieu
+    runtime: node
+    plan: free
+    rootDir: Lab3_Final
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: JWT_SECRET
+        value: hvktmm_lab3_secret_key_2026
+      - key: DEVICE_API_KEY
+        value: hvktmm_lab3_device_key_2026
